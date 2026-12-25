@@ -89,4 +89,37 @@ Today (day log, budget and macro rings or bars, water, exercise, weigh-in), Food
 
 ## Status
 
-Owner approved `PRODUCT.md`, this plan and the three open decisions (2026-12-26). Step 1 (git init) done.
+Updated 2026-12-26. Work is on local branch `v1` (not pushed). The owner approved PRODUCT.md, this plan and the three further decisions, then said "do whatever you want, just start doing the app".
+
+### Done
+- Step 1: `git init`, author set to the GitHub noreply address.
+- Step 2: public repo `Rikkos22git/calorie-log` created and added as `origin`. Nothing pushed.
+- Step 3: the Supabase CLI was already installed (v3.6.0) and signed in.
+- Step 6: dependencies installed as listed.
+- Step 7: DESIGN.md written as a first direction chosen by Claude. The owner should review it on the phone.
+- Built: scaffold, service worker, deploy workflow, migration `20261226120000_schema.sql`, the data layer (storage, records, sync, store, nutrition, actions), all four screens and sign-in.
+
+### Verified
+- `npm run build` passes (with placeholder Supabase values).
+- `check-logic`: 51 of 51 pass. These cover nutrition math, trends, actions, parse and import, and sync through an in-memory copy of the server functions: conflicts, deletes, offline water on two devices, same-day weigh-ins, fresh devices, and an app update sending nothing.
+- Browser (vite preview, fake account, Supabase blocked):
+  - Today at 375px in light mode
+  - adding 1.5 bowls of oats gives 222 kcal and lowers the budget by the same amount, and the entry is saved with `updatedAt`
+  - Progress at 375px in dark mode
+  - Settings at 1280px
+  - loads offline from the service worker
+  - a new version takes over after the app is relaunched
+  - no console errors
+
+### Not verified yet
+- **Blocked:** no Supabase project yet. The account already has 2 active free projects (gym-log and "Rikkos22git's Project"), the free plan's limit. The owner must decide before step 4.
+- `check-rls.mjs` and `check-logic --sync` (they need the project). The migration has never run against Postgres.
+- Real sign-in, sign-up and password reset; the iPhone Home Screen app.
+- Steps 5 (auth settings) and 8 (Actions variables, Pages) are not done.
+- ponytail-review of the whole change.
+
+### Decisions taken during the build
+- Weekly averages and the calorie average count only days with at least one entry, so unlogged days don't read as zero-calorie days.
+- A quick add's macros default to 0 when left blank.
+- Removing a water entry isn't confirmed (it's one glass and easy to add back). Everything else that deletes is confirmed.
+- The server ignores an equal `updatedAt` (`<`, not `<=`), so a re-sent push changes nothing.
