@@ -1,0 +1,92 @@
+# Plan: Calorie Log v1
+
+Written 2026-12-26. Read `PRODUCT.md` first. The methods come from Gym Log (`../gym-tracker`): copy its patterns, not its features.
+
+## Goals
+
+1. Ship v1 as described in `PRODUCT.md`: foods, a day log by meals, targets, water, exercise kcal, weigh-ins, progress, accounts, sync, backup.
+2. Never lose data: offline-first, newest edit wins, imports merge.
+3. Free services only: GitHub Pages and a free Supabase project.
+
+## Decisions made by the owner (2026-12-26)
+
+| Question | Answer |
+|---|---|
+| What it tracks | kcal, protein, carbs and fat, plus body weight |
+| Food entry | Your own saved foods only (no shared catalog, no barcode) |
+| Nutrition model | Per 100 g, plus an optional named serving |
+| Users | The owner and friends, with accounts and sync (Supabase) |
+| Targets | Typed in by the user, not calculated |
+| Day layout | Meals: breakfast, lunch, dinner, snacks |
+| Units | Metric only |
+| Water and exercise kcal | Both in v1. Exercise kcal raise the day's budget |
+| Recipes | Not in v1, a candidate for later |
+| Progress | Weight trend (7-day average), kcal against budget, weekly macro averages |
+| Out of scope | Social, AI, notifications, micronutrients, and everything else not in `PRODUCT.md` |
+| Folder, repo, region | This folder (`Weight tracker`), public repo `calorie-log`, Supabase in Frankfurt |
+
+## Further decisions (approved by the owner 2026-12-26)
+
+| Question | Recommendation |
+|---|---|
+| When a saved food is edited, do past entries change? | **No.** Each entry keeps a copy of the food's name and per-100 g numbers at the time it was logged, so fixing a label later never rewrites history. |
+| Weigh-ins from two devices on the same day | The record id is the day (`YYYY-MM-DD`), so the two devices converge on one weigh-in and the newest edit wins. |
+| Water and exercise | Separate rows per entry (not one daily total), so two offline devices adding water both count. |
+
+## Steps that need the owner's OK, one by one
+
+1. `git init` in this folder, branch `main`. Set the repo's git author to the GitHub noreply address from `gh api user`.
+2. Create a public GitHub repo, `calorie-log` (`gh repo create`), and add it as `origin`. Nothing is pushed until "ship".
+3. Install the Supabase CLI with Homebrew if it's missing. The owner signs in with `! supabase login`.
+4. Create a free Supabase project in Frankfurt, after checking that the account has a free project slot left. The database password goes only in a gitignored `.env`.
+5. Auth settings: email and password only, confirmation off, Site URL and redirect URLs set to the Pages URL plus localhost.
+6. Dependencies: react, react-dom, recharts, @supabase/supabase-js. Dev: vite, @vitejs/plugin-react, typescript, @types/react, @types/react-dom.
+7. Agree on the look and write `DESIGN.md`. This is a separate conversation before the screens are styled.
+8. GitHub Actions variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`, and turning Pages on. These change repo settings, so ask first.
+
+## Build plan
+
+### 1. Scaffold (from Gym Log)
+- Vite + React + TS, `base: './'`, hash routing, and `npm run build` = `tsc -b && vite build && node scripts/build-sw.mjs`.
+- Hand-written service worker: precaches `dist/`, cache-first, `ignoreVary: true`, and a new version takes over on the next launch.
+- `.github/workflows/deploy.yml`. The build fails if the Supabase variables are missing.
+- `.gitignore` covers `.env` and `.env.local`.
+
+### 2. Database (`supabase/migrations/`)
+Every per-user table has `user_id uuid not null default auth.uid() references auth.users on delete cascade`, primary key `(user_id, id)` with device-made text ids, `updated_at bigint`, `deleted boolean`, `synced_at timestamptz default now()`, an index on `(user_id, synced_at)`, RLS with one `for all to authenticated` policy, and `revoke all ... from anon`.
+
+- `settings` (one row per user, id `settings`): kcal, protein, carbs, fat and water targets, and the water tap amount
+- `foods`: name, kcal/protein/carbs/fat per 100 g, serving name, serving grams (nullable)
+- `entries`: day, meal (`breakfast|lunch|dinner|snacks`), food id (nullable for quick-add), grams or servings, and a copy of the name and per-100 g numbers (or, for quick-add, the absolute numbers)
+- `water`: day, ml
+- `exercise`: day, name, kcal
+- `weights`: id = day, kg
+
+`push_changes(payload jsonb)` and `pull_changes(since timestamptz)`: `security invoker`, `set search_path = ''`, execute granted only to authenticated. An older push never overwrites a newer `updated_at`, and a field missing from a push keeps its stored value.
+
+### 3. Client data layer
+- `storage.ts` is the only module that touches localStorage. It keeps a working copy and a synced copy per account, plus the account shown on this device. Data is versioned and read through one `parseData`. Unreadable data is set aside under a side key and never saved over.
+- `store.tsx`: every change goes through `store.update`, which stamps `updatedAt`.
+- `sync.ts`: push records that differ from the synced copy. Pull with `synced_at` after the last pull, minus 2 minutes. Sync triggers: 1.5 s after the last change, at startup, periodically while open, on reconnect, on returning to the foreground, and after sign-in. A missing working copy restarts sync and never reads as "everything was deleted".
+- `nutrition.ts`: pure functions for entry totals, meal and day totals, budget, and 7-day average weight.
+
+### 4. Screens
+Today (day log, budget and macro rings or bars, water, exercise, weigh-in), Foods, Progress, Settings (targets, account, export/import). Styled after `DESIGN.md` is agreed.
+
+### 5. Checks
+- `scripts/check-logic.ts`: hand-calculated numbers for totals, servings against grams, the budget with exercise, the 7-day average, import merge, and parse/migrate. `--sync` runs two simulated devices against the real functions.
+- `scripts/check-rls.mjs`: two throwaway accounts. Isolation, signed-out visitors get nothing, older edits lose, and deletes propagate.
+- playwright-cli on `vite preview` at 375px in light and dark, with a seeded fake account and the Supabase host blocked.
+
+## Verification list (before "ship")
+- [ ] `npm run build` passes with no errors
+- [ ] check-logic passes, including `--sync`
+- [ ] check-rls passes
+- [ ] browser checks at 375px, in light and dark
+- [ ] works offline after the first load (service worker)
+- [ ] ponytail-review of the whole change, findings fixed and rechecked
+- [ ] On ship: migrations dry run, then push, then "up to date"; server checks; commit; push; `gh run watch`; the live asset hash matches the local build; the commit is on `origin/main`
+
+## Status
+
+Owner approved `PRODUCT.md`, this plan and the three open decisions (2026-12-26). Step 1 (git init) done.
