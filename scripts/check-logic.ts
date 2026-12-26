@@ -3,7 +3,7 @@
 // Add --sync (with node --env-file=.env.local) to also run two simulated devices against the
 // real Supabase functions; that creates one throwaway account (logic-check-*@example.com).
 import { createClient } from '@supabase/supabase-js'
-import { addWater, copyMeal, deleteEntry, deleteFood, entryFromFood, mergeImport, newId, saveEntry, saveFood, saveSettings, setWeight, saveExercise, deleteWeight } from '../src/lib/actions'
+import { addWater, deleteWater, copyMeal, deleteEntry, deleteFood, entryFromFood, mergeImport, newId, saveEntry, saveFood, saveSettings, setWeight, saveExercise, deleteWeight } from '../src/lib/actions'
 import { calorieSeries, daySummary, entryNutrients, weeklyAverages, weightTrend } from '../src/lib/nutrition'
 import { addDays, weekStart } from '../src/lib/dates'
 import { emptyData, exportData, parseData } from '../src/lib/storage'
@@ -230,6 +230,17 @@ class Device {
   // An already-synced device opening a new app version (re-parsed data) has nothing to send.
   const reparsed = parseData(exportData(A.data))
   check(pendingChanges(reparsed, A.synced) === null, 'Re-reading saved data (an app update) sends nothing and deletes nothing')
+
+  // A phone whose clock runs behind still wins with an edit made after pulling the newer version.
+  A.edit((x) => saveFood(x, { ...x.foods[0], name: 'Oats (B)' }), 5000)
+  A.sync(5001)
+  B.sync(5002)
+  B.edit((x) => saveFood(x, { ...x.foods[0], name: 'Oats (late clock)' }), 4000)
+  B.edit((x) => deleteWater(x, 'wa'), 4000)
+  B.sync(4001)
+  A.sync(5003)
+  check(A.data.foods[0].name === 'Oats (late clock)' && B.data.foods[0].name === 'Oats (late clock)', 'An edit from a device with a slow clock is not lost')
+  check(!A.data.water.some((x) => x.id === 'wa'), 'A delete from a device with a slow clock is not lost')
 }
 
 check(isDay('2026-12-31') && isDay('2028-02-29') && !isDay('2026-13-45') && !isDay('2026-02-29') && !isDay('26-1-1'), 'Only real calendar days count as days')

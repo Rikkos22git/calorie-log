@@ -32,6 +32,8 @@ Calorie, macro, water and weight log for the owner and a few friends: Vite + Rea
   - Every per-user table has RLS (`user_id = auth.uid()`), a primary key `(user_id, id)`, and an index on `(user_id, synced_at)`.
   - Writes go through `push_changes` / `pull_changes` (security invoker, `search_path = ''`).
   - When adding a column, a push without that key must keep the stored value, so older app versions can't erase it.
+  - Every NOT NULL column needs a default: a delete for a row the server has never seen inserts a stub with only `id`, `updated_at` and `deleted`.
+  - A push older than the stored row is ignored, and the row's `synced_at` is bumped so the sender pulls the newer version. Edits are stamped later than the version they replace (`after` in `sync.ts`), so a slow clock doesn't lose them.
   - Apply migrations **before** pushing the app.
 - **Keys:** only the project URL and publishable key go into client code. The secret / `service_role` key and the database password never go into the repo, client code, logs or commits.
 - **Imports** merge and never delete. Destructive actions are confirmed.

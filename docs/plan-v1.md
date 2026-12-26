@@ -101,7 +101,7 @@ Updated 2026-12-26. Work is on local branch `v1` (not pushed). The owner approve
 
 ### Verified
 - `npm run build` passes (with placeholder Supabase values).
-- `check-logic`: 56 of 56 pass. These cover nutrition math, trends, actions, parse and import, and sync through an in-memory copy of the server functions: conflicts, deletes, offline water on two devices, same-day weigh-ins, fresh devices, and an app update sending nothing.
+- `check-logic`: 58 of 58 pass. These cover nutrition math, trends, actions, parse and import, and sync through an in-memory copy of the server functions: conflicts, deletes, offline water on two devices, same-day weigh-ins, fresh devices, and an app update sending nothing.
 - Browser (vite preview, fake account, Supabase blocked):
   - Today at 375px in light mode
   - adding 1.5 bowls of oats gives 222 kcal and lowers the budget by the same amount, and the entry is saved with `updatedAt`
@@ -123,3 +123,4 @@ Updated 2026-12-26. Work is on local branch `v1` (not pushed). The owner approve
 - A quick add's macros default to 0 when left blank.
 - Removing a water entry isn't confirmed (it's one glass and easy to add back). Everything else that deletes is confirmed.
 - The server ignores an equal `updatedAt` (`<`, not `<=`), so a re-sent push changes nothing.
+- Gym Log agent's notes (`docs/gym-log-agent-notes.md`, 2026-12-26): the owner decides what happens to "Rikkos22git's Project". The agent never pauses, deletes or upgrades projects itself. Applied its two suggestions: edits are stamped later than the version they replace (a slow clock no longer loses edits), and CLAUDE.md now has the rule that every NOT NULL column needs a default.

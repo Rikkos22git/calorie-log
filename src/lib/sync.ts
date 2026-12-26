@@ -28,6 +28,12 @@ const norm = (kind: Kind, x: object): Rec => NORM[kind](x as Record<string, unkn
 const byId = (kind: Kind, xs: readonly Rec[]): ById => Object.fromEntries(xs.map((x) => [x.id, norm(kind, x)]))
 const settingsOf = (s: Settings) => normSettings(s, DEFAULT_SETTINGS)
 
+/**
+ * An edit's time: now, but always later than the version it was made from. A device whose clock
+ * runs behind would otherwise stamp an edit older than what it just pulled, and lose it to that.
+ */
+const after = (now: number, prev: number | undefined) => Math.max(now, (prev ?? 0) + 1)
+
 /** Marks every record the change touched with the current time, so sync can keep the newest. */
 export function stamp(prev: StoreData, next: StoreData, now = Date.now()): StoreData {
   if (prev === next) return next
@@ -38,12 +44,12 @@ export function stamp(prev: StoreData, next: StoreData, now = Date.now()): Store
       const old = before.get(x.id)
       if (old === x) return x
       if (!old) return x.updatedAt ? x : { ...x, updatedAt: now }
-      return same({ ...old, updatedAt: 0 }, { ...x, updatedAt: 0 }) ? x : { ...x, updatedAt: now }
+      return same({ ...old, updatedAt: 0 }, { ...x, updatedAt: 0 }) ? x : { ...x, updatedAt: after(now, old.updatedAt) }
     })
   }
   const settings =
     next.settings !== prev.settings && !same({ ...prev.settings, updatedAt: 0 }, { ...next.settings, updatedAt: 0 })
-      ? { ...next.settings, updatedAt: now }
+      ? { ...next.settings, updatedAt: after(now, prev.settings.updatedAt) }
       : next.settings
   const out = { ...next, settings }
   for (const kind of KINDS) (out[kind] as Rec[]) = list(prev[kind] as Rec[], next[kind] as Rec[])
@@ -63,7 +69,7 @@ export function pendingChanges(data: StoreData, synced: Synced, now = Date.now()
     const local = byId(kind, data[kind] as Rec[])
     const remote = synced.records[kind]
     for (const [id, x] of Object.entries(local)) if (!same(x, remote[id])) p[kind].push(x)
-    for (const id of Object.keys(remote)) if (!(id in local)) p.deletes.push({ kind, id, updatedAt: now })
+    for (const id of Object.keys(remote)) if (!(id in local)) p.deletes.push({ kind, id, updatedAt: after(now, remote[id].updatedAt) })
     if (p[kind].length) empty = false
   }
   return empty && !p.deletes.length ? null : p
