@@ -9,7 +9,7 @@ import { Confirm, Icon } from '../components/ui'
 export function FoodsScreen() {
   const { data, update } = useStore()
   const [query, setQuery] = useState('')
-  const [editing, setEditing] = useState<Food | 'new' | null>(null)
+  const [editing, setEditing] = useState<Food | 'new' | 'scan' | null>(null)
   const [deleting, setDeleting] = useState<Food | null>(null)
   const q = query.trim().toLowerCase()
   const foods = data.foods.filter((f) => !q || f.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name))
@@ -18,9 +18,14 @@ export function FoodsScreen() {
     <div className="screen">
       <header className="screen-head">
         <h1>Foods</h1>
-        <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
-          <Icon name="plus" size={18} /> New food
-        </button>
+        <div className="head-actions">
+          <button type="button" className="btn" onClick={() => setEditing('scan')}>
+            Scan label
+          </button>
+          <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
+            <Icon name="plus" size={18} /> New food
+          </button>
+        </div>
       </header>
       {data.foods.length > 0 && (
         <label className="search">
@@ -51,14 +56,15 @@ export function FoodsScreen() {
 
       {editing && (
         <FoodEditor
-          food={editing === 'new' ? undefined : editing}
+          food={editing === 'new' || editing === 'scan' ? undefined : editing}
+          startScanning={editing === 'scan'}
           onClose={() => setEditing(null)}
           onSave={(f) => {
             update((d) => saveFood(d, f))
             setEditing(null)
           }}
           onDelete={
-            editing === 'new'
+            editing === 'new' || editing === 'scan'
               ? undefined
               : () => {
                   setDeleting(editing)

@@ -9,6 +9,7 @@ import { addDays, weekStart } from '../src/lib/dates'
 import { emptyData, exportData, parseData } from '../src/lib/storage'
 import { confirmPush, emptySynced, mergePull, pendingChanges, pullSince, stamp, type Payload, type Pulled, type Synced } from '../src/lib/sync'
 import { isDay } from '../src/lib/records'
+import { parseLabel } from '../src/lib/label'
 import { KINDS, type Food, type Kind, type StoreData } from '../src/lib/types'
 
 let failures = 0
@@ -107,6 +108,26 @@ check(merged.data.entries.find((e) => e.id === 'e2')!.grams === 150, 'Import: an
 check(merged.data.entries.length === 4, 'Import never deletes (the backup lacked the cake)')
 const again = mergeImport(merged.data, newerBackup)
 check(again.added === 0 && again.updated === 0, 'Importing the same file twice adds nothing')
+
+// ---- Label scanning (text as iPhone Live Text gives it) ------------------------------------------
+const L = (t: string) => parseLabel(t)
+const same100 = (r: ReturnType<typeof parseLabel>, kcal: number, fat: number, carbs: number, protein: number) =>
+  r.per100.kcal === kcal && r.per100.fat === fat && r.per100.carbs === carbs && r.per100.protein === protein
+let lr = L(`Typical values Per 100g Per serving (30g)\nEnergy 1550kJ/370kcal 465kJ/111kcal\nFat 7.0g 2.1g\nof which saturates 1.2g 0.4g\nCarbohydrate 60g 18g\nof which sugars 1.1g 0.3g\nProtein 13g 3.9g`)
+check(same100(lr, 370, 7, 60, 13) && lr.servingGrams === 30 && !lr.converted, 'Label: per-100 g column read, 30 g portion kept, saturates and sugars skipped', lr)
+lr = L(`Per serving (30g) Per 100g\nEnergy 111kcal 370kcal\nFat 2.1g 7g\nCarbohydrate 18g 60g\nProtein 3.9g 13g`)
+check(same100(lr, 370, 7, 60, 13) && lr.servingGrams === 30, 'Label: per-100 g read from the second column when the portion comes first', lr)
+lr = L(`Serving size 30 g\nPer serving\nEnergy 120 kcal\nFat 4,5 g\nSaturated fat 1 g\nCarbohydrate 15 g\nProtein 6 g`)
+check(same100(lr, 400, 15, 50, 20) && lr.servingGrams === 30 && lr.converted, 'Label: portion-only (30 g) converted: 120 kcal × 100/30 = 400, fat 4.5 → 15', lr)
+lr = L(`Ανά 100γρ Ανά μερίδα (25γρ)\nΕνέργεια 2100kJ / 502kcal 525kJ / 126kcal\nΛιπαρά 28γρ 7γρ\nεκ των οποίων κορεσμένα 15γρ 3,8γρ\nΥδατάνθρακες 55γρ 13,8γρ\nεκ των οποίων σάκχαρα 30γρ 7,5γρ\nΠρωτεΐνες 6,5γρ 1,6γρ`)
+check(same100(lr, 502, 28, 55, 6.5) && lr.servingGrams === 25, 'Label: Greek two-column label, accents and γρ handled', lr)
+lr = L(`Μερίδα 40γρ\nΑνά μερίδα\nΕνέργεια 640kJ / 152kcal\nΛίπη 2γρ\nΥδατάνθρακες 26γρ\nΠρωτεΐνες 5,2γρ`)
+check(same100(lr, 380, 5, 65, 13) && lr.converted, 'Label: Greek portion-only (40 γρ) converted to per 100 g', lr)
+lr = L(`Per 100 g\nEnergy 1550 kJ\nFat 7 g\nCarbohydrate 60 g\nProtein 13 g`)
+check(lr.per100.kcal === 370.5 && lr.servingGrams === null, 'Label: kJ only converted to kcal (1550 / 4.184 = 370.5)', lr)
+lr = L(`Nutrition Facts\nServing size 2/3 cup (55g)\nCalories 230\nTotal Fat 8g 10%\nSaturated Fat 1g 5%\nTrans Fat 0g\nTotal Carbohydrate 37g 13%\nProtein 3g`)
+check(same100(lr, 418.2, 14.5, 67.3, 5.5) && lr.servingGrams === 55, 'Label: US layout, % values ignored, 55 g serving converted (230 × 100/55 = 418.2)', lr)
+check(Object.keys(L('hello world').per100).length === 0, 'Label: text without nutrition finds nothing')
 
 // ---- Sync, against an in-memory copy of push_changes / pull_changes ---------------------------
 type Row = Record<string, unknown> & { id: string; updatedAt: number; deleted: boolean; seq: number }

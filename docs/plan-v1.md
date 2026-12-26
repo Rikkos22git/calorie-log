@@ -139,3 +139,20 @@ Updated 2026-12-26. Work is on local branch `v1` (not pushed). The owner approve
 - Still open:
   - the owner tries the app on the iPhone (the Mac's `.local` address)
   - step 8: Actions variables and Pages, which need the owner to say "ship"
+
+### Redesign and label scanning (2026-12-26)
+- Owner's choices: iPhone Live Text for scanning (no new dependency), English and Greek labels, blue and violet colours. The redesign follows the apple-design-hig skill's Liquid Glass guide: glass only on the tab bar, sidebar and sheets, with solid fallbacks.
+- Built:
+  - `src/lib/label.ts` (parser)
+  - a scan section in the food editor, reachable from Foods → "Scan label" and from Add food → "Scan label"
+  - new tokens, glass, and the budget ring (DESIGN.md)
+- Verified:
+  - check-logic passes, including 8 label cases worked out by hand (English two-column, portion first, portion-only, Greek two-column, Greek portion-only, kJ-only, US layout, no nutrition)
+  - the contrast of every text colour was computed (≥ 4.5:1)
+  - browser at 375px, light and dark: Today, and a glass sheet
+  - scan flow: a per-30 g label saved as 400 kcal per 100 g with a "portion (30 g)" serving, and logged as 1 portion = 120 kcal
+  - with increased contrast, the tab bar becomes solid
+- Not verified:
+  - Live Text inside the Home Screen app on a real iPhone
+  - whether Live Text reads Greek. Apple's supported languages may not include it, but bilingual labels still work.
+  - `prefers-reduced-transparency` in iOS Safari

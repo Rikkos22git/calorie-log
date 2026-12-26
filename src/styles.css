@@ -1,46 +1,64 @@
 /* Calorie Log. See DESIGN.md for the system behind these values. */
 :root {
   color-scheme: light dark;
-  --ground: #f6f5f1;
+  /* Content layer: a cool wash behind opaque cards. Brand colour lives here, under the glass. */
+  --ground: #eef1fb;
+  --wash-a: #c9d4ff;
+  --wash-b: #e0d4ff;
   --surface: #ffffff;
-  --fill: #ecebe6;
-  --ink: #1b1d1c;
-  --muted: #5d6460;
-  --separator: #dedcd5;
-  --edge: #8b918d;
-  --accent: #2f6b4f;
-  --accent-tint: #e3efe8;
+  --fill: #e7eaf6;
+  --ink: #141629;
+  --muted: #535a78;
+  --separator: #dde1f0;
+  --edge: #858cab;
+  /* One accent, for primary actions and the selected tab. */
+  --accent: #3653d4;
+  --accent-tint: #e6eaff;
   --on-accent: #ffffff;
-  --kcal: #2f6b4f;
-  --protein: #3563c9;
-  --carbs: #a86a12;
-  --fat: #b83e63;
-  --water: #1f7fae;
-  --over: #c0392b;
-  --over-tint: #fbe8e6;
-  --radius: 14px;
+  --violet: #7a4fe0;
+  /* Each nutrient keeps one colour, distinct from the accent. */
+  --kcal: #3653d4;
+  --protein: #0d8a78;
+  --carbs: #b8650f;
+  --fat: #c63d73;
+  --water: #0f86b3;
+  --over: #cf2f2f;
+  --over-tint: #fde8e8;
+  /* Functional layer: Liquid Glass (regular variant). */
+  --glass: rgb(255 255 255 / 0.62);
+  --glass-strong: rgb(255 255 255 / 0.78);
+  --glass-edge: rgb(255 255 255 / 0.7);
+  --glass-shadow: 0 10px 30px rgb(30 35 90 / 0.14), 0 1px 2px rgb(30 35 90 / 0.08);
+  --radius: 18px;
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
-  --nav-h: 64px;
+  --nav-h: 56px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --ground: #111312;
-    --surface: #1b1e1c;
-    --fill: #262a28;
-    --ink: #eef0ee;
-    --muted: #a3aaa6;
-    --separator: #2e3330;
-    --edge: #6d7470;
-    --accent: #6cc49a;
-    --accent-tint: #1c3328;
-    --on-accent: #0d1410;
-    --kcal: #6cc49a;
-    --protein: #82a8ff;
-    --carbs: #eab062;
-    --fat: #f28dab;
-    --water: #63c3ec;
-    --over: #ff7c6e;
-    --over-tint: #3a1f1c;
+    --ground: #0a0c1a;
+    --wash-a: #1d2a6b;
+    --wash-b: #36176b;
+    --surface: #161a2e;
+    --fill: #232842;
+    --ink: #eef0ff;
+    --muted: #a7adca;
+    --separator: #2a3050;
+    --edge: #6b7294;
+    --accent: #8fa6ff;
+    --accent-tint: #222c5c;
+    --on-accent: #0a0c1a;
+    --violet: #b39bff;
+    --kcal: #8fa6ff;
+    --protein: #3fd2b8;
+    --carbs: #f2a95c;
+    --fat: #f383ae;
+    --water: #55cdf2;
+    --over: #ff7d7d;
+    --over-tint: #3b1d27;
+    --glass: rgb(28 32 58 / 0.6);
+    --glass-strong: rgb(24 28 52 / 0.8);
+    --glass-edge: rgb(255 255 255 / 0.14);
+    --glass-shadow: 0 10px 30px rgb(0 0 0 / 0.45), 0 1px 2px rgb(0 0 0 / 0.3);
   }
 }
 
@@ -52,7 +70,12 @@ html {
 }
 body {
   margin: 0;
-  background: var(--ground);
+  min-height: 100dvh;
+  background:
+    radial-gradient(90% 55% at 0% 0%, var(--wash-a), transparent 70%),
+    radial-gradient(80% 50% at 100% 12%, var(--wash-b), transparent 70%),
+    var(--ground);
+  background-attachment: fixed;
   color: var(--ink);
   font: 400 1.0625rem/1.35 var(--font);
   font-feature-settings: 'tnum';
@@ -125,14 +148,16 @@ button {
 }
 
 .nav {
+  /* A floating capsule of glass above the content, clear of the home indicator. */
   position: fixed;
-  inset: auto 0 0 0;
+  left: 12px;
+  right: 12px;
+  bottom: max(10px, env(safe-area-inset-bottom));
   z-index: 10;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-top: 1px solid var(--separator);
-  padding-bottom: env(safe-area-inset-bottom);
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 4px;
+  border-radius: 999px;
 }
 .nav-brand {
   display: none;
@@ -156,8 +181,12 @@ button {
   font-size: 0.75rem;
   font-weight: 550;
 }
+.nav-item {
+  border-radius: 999px;
+}
 .nav-item[aria-current='page'] {
   color: var(--accent);
+  background: var(--accent-tint);
 }
 
 @media (min-width: 900px) {
@@ -651,8 +680,7 @@ button {
   max-height: 92dvh;
   display: flex;
   flex-direction: column;
-  background: var(--ground);
-  border-radius: 18px 18px 0 0;
+  border-radius: 28px 28px 0 0;
   padding-bottom: env(safe-area-inset-bottom);
   animation: rise 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
   outline: none;
@@ -690,7 +718,7 @@ button {
     align-items: center;
   }
   .sheet {
-    border-radius: 18px;
+    border-radius: 28px;
   }
 }
 @keyframes rise {
@@ -819,4 +847,164 @@ button {
 }
 .table-target td:nth-child(n + 3) {
   padding-right: calc(6px + 1.1em);
+}
+
+/* Liquid Glass -------------------------------------------------------------
+   Only the functional layer floats on glass: the tab bar / sidebar and sheets.
+   Cards and lists are content and stay opaque. */
+.nav,
+.sheet {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+/* Sheets carry forms: the thicker variant keeps text legible. */
+.sheet {
+  background: var(--glass-strong);
+  border-bottom: 0;
+}
+.sheet .field input,
+.sheet .field-input,
+.sheet .scan-text {
+  background: var(--surface);
+}
+/* Scroll edge effect: content fades under the status bar instead of colliding with it. */
+.main::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: env(safe-area-inset-top);
+  z-index: 5;
+  background: color-mix(in srgb, var(--ground) 70%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+}
+.main {
+  padding-bottom: calc(var(--nav-h) + 40px + env(safe-area-inset-bottom));
+}
+@media (min-width: 900px) {
+  .nav {
+    left: 12px;
+    top: 12px;
+    bottom: 12px;
+    right: auto;
+    width: 208px;
+    max-width: none;
+    margin: 0;
+    padding: 24px 10px;
+    border-radius: 24px;
+    background: var(--glass-strong);
+  }
+  .main {
+    margin-left: 232px;
+    padding-bottom: 48px;
+  }
+}
+/* No glass when people ask for less transparency or more contrast, or the browser can't blur. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .nav,
+  .sheet {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--edge);
+  }
+  .main::before {
+    background: var(--ground);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav,
+  .sheet {
+    background: var(--surface);
+  }
+}
+
+/* Budget ring: the one signature element. kcal eaten against the day's budget. */
+.budget-top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.ring {
+  position: relative;
+  flex: none;
+  width: 132px;
+  height: 132px;
+}
+.ring svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+.ring-track {
+  stroke: var(--fill);
+}
+.ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.ring-center .numeral-xl {
+  font-size: 2rem;
+}
+.ring-center .budget-label {
+  font-size: 0.8125rem;
+}
+.budget-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.budget-facts dt {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  font-weight: 550;
+}
+.budget-facts dd {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+.budget-facts .budget-sub {
+  font-size: 0.8125rem;
+}
+
+/* Label scanning */
+.scan {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--accent-tint);
+}
+.scan-text {
+  width: 100%;
+  min-height: 120px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: max(1rem, 16px);
+  resize: vertical;
+}
+.scan-text:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: -1px;
+}
+.head-actions {
+  display: flex;
+  gap: 8px;
 }

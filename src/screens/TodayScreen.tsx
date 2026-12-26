@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { MEALS, type Day, type Entry, type Exercise, type Food, type Meal } from '../lib/types'
 import { addWater, copyMeal, deleteEntry, deleteExercise, deleteWater, deleteWeight, newId, saveEntry, saveExercise, setWeight } from '../lib/actions'
 import { addDays, formatLong, formatShort, todayISO } from '../lib/dates'
@@ -52,15 +52,23 @@ export function TodayScreen({ day: routeDay }: { day?: string }) {
       </header>
 
       <section className="card budget" aria-label="Calories">
-        <p className="budget-main">
-          <span className={`numeral-xl${over ? ' is-over' : ''}`}>{fmtKcal(Math.abs(s.remaining))}</span>
-          <span className="budget-label">{over ? 'kcal over' : 'kcal left'}</span>
-        </p>
-        <Meter value={s.eaten.kcal} max={s.budget} tone="kcal" />
-        <p className="budget-sub">
-          {fmtKcal(s.eaten.kcal)} eaten of {fmtKcal(s.budget)}
-          {s.exerciseKcal > 0 && ` (${fmtKcal(t.kcal)} + ${fmtKcal(s.exerciseKcal)} exercise)`}
-        </p>
+        <div className="budget-top">
+          <Ring value={s.eaten.kcal} max={s.budget} over={over}>
+            <span className={`numeral-xl${over ? ' is-over' : ''}`}>{fmtKcal(Math.abs(s.remaining))}</span>
+            <span className="budget-label">{over ? 'kcal over' : 'kcal left'}</span>
+          </Ring>
+          <dl className="budget-facts">
+            <div>
+              <dt>Eaten</dt>
+              <dd>{fmtKcal(s.eaten.kcal)} kcal</dd>
+            </div>
+            <div>
+              <dt>Budget</dt>
+              <dd>{fmtKcal(s.budget)} kcal</dd>
+              {s.exerciseKcal > 0 && <p className="budget-sub">{fmtKcal(t.kcal)} + {fmtKcal(s.exerciseKcal)} exercise</p>}
+            </div>
+          </dl>
+        </div>
         <dl className="macros">
           {(
             [
@@ -171,6 +179,30 @@ export function TodayScreen({ day: routeDay }: { day?: string }) {
       {open?.kind === 'water' && <WaterSheet day={day} onClose={close} />}
       {open?.kind === 'exercise' && <ExerciseSheet day={day} item={open.item} onClose={close} />}
       {open?.kind === 'weight' && <WeightSheet day={day} onClose={close} />}
+    </div>
+  )
+}
+
+/** The day's kcal against its budget, as a ring: blue to violet, red once over. */
+function Ring({ value, max, over, children }: { value: number; max: number; over: boolean; children: ReactNode }) {
+  const r = 56
+  const c = 2 * Math.PI * r
+  const pct = max > 0 ? Math.min(1, value / max) : 0
+  return (
+    <div className="ring">
+      <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
+        <defs>
+          <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="var(--accent)" />
+            <stop offset="1" stopColor="var(--violet)" />
+          </linearGradient>
+        </defs>
+        <circle className="ring-track" cx="66" cy="66" r={r} fill="none" strokeWidth="12" />
+        {pct > 0 && (
+          <circle cx="66" cy="66" r={r} fill="none" strokeWidth="12" strokeLinecap="round" stroke={over ? 'var(--over)' : 'url(#ring-grad)'} strokeDasharray={`${pct * c} ${c}`} />
+        )}
+      </svg>
+      <div className="ring-center">{children}</div>
     </div>
   )
 }
