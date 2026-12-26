@@ -183,7 +183,7 @@ export function TodayScreen({ day: routeDay }: { day?: string }) {
   )
 }
 
-/** The day's kcal against its budget, as a ring: blue to violet, red once over. */
+/** The day's kcal against its budget, as a ring: light to deep blue, red once over. */
 function Ring({ value, max, over, children }: { value: number; max: number; over: boolean; children: ReactNode }) {
   const r = 56
   const c = 2 * Math.PI * r
@@ -194,7 +194,7 @@ function Ring({ value, max, over, children }: { value: number; max: number; over
         <defs>
           <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="var(--accent)" />
-            <stop offset="1" stopColor="var(--violet)" />
+            <stop offset="1" stopColor="var(--accent-2)" />
           </linearGradient>
         </defs>
         <circle className="ring-track" cx="66" cy="66" r={r} fill="none" strokeWidth="12" />

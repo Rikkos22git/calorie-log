@@ -1,29 +1,28 @@
 # Design
 
-Status: Liquid Glass redesign, blue and violet palette chosen by the owner (2026-12-26). Not yet seen on a real iPhone.
+Status: iOS Classic palette with Liquid Glass controls, chosen by the owner on 2026-12-26 from four options (the blue-violet version was "too nightclubish"). Not yet seen on a real iPhone.
 
 ## Feel
-Cool and calm: blue and violet, with Liquid Glass on the floating controls (chosen by the owner, 2026-12-26). Numbers are the biggest thing on screen. The signature is the **budget ring** on Today: kcal eaten against the day's budget, drawn blue to violet, red once over, with kcal left in its centre.
+Quiet and familiar, like Apple's own apps: system grouped greys, iOS blue, no background glow. Numbers are the biggest thing on screen. The signature is the **budget ring** on Today: kcal eaten against the day's budget, light to deep blue, red once over, with kcal left in its centre.
 
 ## Layers (Apple's Liquid Glass model)
-- **Content layer:** a fixed background wash (two soft radial glows, blue `wash-a` and violet `wash-b`, over `ground`) with **opaque** cards on top. Brand colour lives here, under the glass.
+- **Content layer:** a plain `ground` background with **opaque** cards.
 - **Functional layer (glass):** only the floating capsule tab bar (a sidebar from 900px) and sheets. `backdrop-filter: blur(28px) saturate(1.5)`, a translucent fill (`--glass`, or the thicker `--glass-strong` for sheets and sidebar), a hairline light edge and a soft shadow. Never on cards or rows.
-- **Fallbacks:** with `prefers-reduced-transparency` or `prefers-contrast: more`, or where the browser can't blur, glass becomes solid `surface` with an `edge` border. The status-bar band blurs content scrolling beneath it (scroll edge effect).
+- **Fallbacks:** with `prefers-reduced-transparency` or `prefers-contrast: more`, or where the browser can't blur, glass becomes solid `surface` with an `edge` border. The status-bar band blurs content scrolling beneath it.
 
 ## Colour (light / dark), contrast against `surface`
 | Role | Light | Dark | Use |
 |---|---|---|---|
-| ground | `#eef1fb` | `#0a0c1a` | page background under the wash |
-| wash-a / wash-b | `#c9d4ff` / `#e0d4ff` | `#1d2a6b` / `#36176b` | background glows |
-| surface | `#ffffff` | `#161a2e` | cards, inputs |
-| fill | `#e7eaf6` | `#232842` | tracks, secondary buttons, segmented controls |
-| ink | `#141629` (17.8:1) | `#eef0ff` (15.2:1) | text |
-| muted | `#535a78` (6.8:1) | `#a7adca` (7.8:1) | secondary text |
-| accent | `#3653d4` (6.3:1) | `#8fa6ff` (7.4:1) | primary buttons, links, selected tab, ring start |
-| violet | `#7a4fe0` | `#b39bff` | ring end only |
-| protein / carbs / fat | `#0d8a78` / `#b8650f` / `#c63d73` | `#3fd2b8` / `#f2a95c` / `#f383ae` | that macro's meter only (≥ 4.1:1) |
-| water | `#0f86b3` | `#55cdf2` | water meter only |
-| over | `#cf2f2f` (5.1:1) | `#ff7d7d` (6.9:1) | over budget, destructive actions, errors |
+| ground | `#f2f2f7` | `#000000` | page background |
+| surface | `#ffffff` | `#1c1c1e` | cards, inputs |
+| fill | `#e9e9ef` | `#2c2c2e` | tracks, secondary buttons, segmented controls |
+| ink | `#1c1c1e` (17.0:1) | `#f2f2f7` (15.2:1) | text |
+| muted | `#5f5f66` (6.3:1) | `#a1a1a8` (6.6:1) | secondary text |
+| accent | `#0a66d8` (5.4:1) | `#4da3ff` (6.5:1) | primary buttons, links, selected tab, ring |
+| accent-2 | `#3d8ef0` | `#79bbff` | ring gradient end only |
+| protein / carbs / fat | `#1f8a70` / `#b86e0c` / `#c9426b` | `#3fd0a8` / `#f0a54a` / `#f27fa3` | that macro's meter only |
+| water | `#0e7c9e` (4.8:1) | `#5ac8fa` (9.0:1) | water meter only |
+| over | `#d70015` (5.4:1) | `#ff6961` (6.0:1) | over budget, destructive actions, errors |
 
 Colour always means one thing, and nothing relies on colour alone: over and under targets are also shown in words or arrows.
 
@@ -31,7 +30,7 @@ Colour always means one thing, and nothing relies on colour alone: over and unde
 System font (SF on Apple devices), tabular numerals everywhere. Sizes: ring numeral 2rem/700, page title 2rem/700, card title 1.125rem/650, body 1.0625rem, secondary text 0.875–0.9375rem in muted. Inputs are at least 16px, so iOS doesn't zoom.
 
 ## Layout
-- Phone: a single column up to 640px, cards with an 18px radius and 14px gaps, and a floating glass capsule tab bar (Today, Foods, Progress, Settings) above the home indicator.
+- Phone: a single column up to 640px, cards with a 16px radius and 14px gaps, and a floating glass capsule tab bar (Today, Foods, Progress, Settings) above the home indicator.
 - Desktop (900px and up): a floating 208px glass sidebar replaces the tab bar. Progress widens to 900px.
 - Sheets rise from the bottom on phones and are centred panels from 700px. Escape or the backdrop closes them. Animations are off with reduced motion.
 - Touch targets are at least 44px.

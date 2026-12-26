@@ -161,4 +161,4 @@ Updated 2026-12-26. Work is on local branch `v1` (not pushed). The owner approve
 - **The keyboard opened by itself:** fixed. No field takes focus on its own any more; the keyboard opens only when the person taps a field.
 - **Login too wide:** fixed. It had no side margins and a squeezed header. It now has 24px margins, a 360px column, and the title under the brand. Checked at 360px with mobile emulation.
 - **Scan Text didn't appear:** Live Text shows its popover when you tap into an empty field, and the old autofocus skipped that tap. The autofocus is removed and the instructions now say "tap the box, then Scan Text; tap again if no menu shows". Still not verified on the iPhone, and not confirmed for Home Screen web apps.
-- **Colours "too nightclubish":** four calmer palettes (iOS Classic, Sage, Ocean mist, Soft lilac) are shown on a preview page, waiting for the owner's pick.
+- **Colours "too nightclubish":** the owner compared four calmer palettes on a preview page and picked **iOS Classic**. Applied to the tokens, ring, theme colour and icon, and checked at 375px in light and dark (all text ≥ 4.5:1).
