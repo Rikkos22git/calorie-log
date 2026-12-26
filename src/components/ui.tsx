@@ -97,13 +97,11 @@ export function NumberField({
   value,
   onChange,
   unit,
-  autoFocus,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
   unit?: string
-  autoFocus?: boolean
 }) {
   const invalid = value.trim() !== '' && (parseNum(value) == null || parseNum(value)! < 0)
   return (
@@ -115,7 +113,6 @@ export function NumberField({
           inputMode="decimal"
           autoComplete="off"
           value={value}
-          autoFocus={autoFocus}
           aria-invalid={invalid || undefined}
           onChange={(e) => onChange(e.target.value)}
           onFocus={(e) => e.target.select()}
@@ -126,11 +123,11 @@ export function NumberField({
   )
 }
 
-export function TextField({ label, value, onChange, autoFocus, placeholder }: { label: string; value: string; onChange: (v: string) => void; autoFocus?: boolean; placeholder?: string }) {
+export function TextField({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <label className="field">
       <span className="field-label">{label}</span>
-      <input type="text" value={value} autoFocus={autoFocus} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <input type="text" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     </label>
   )
 }

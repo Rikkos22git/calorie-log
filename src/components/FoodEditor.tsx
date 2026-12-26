@@ -111,7 +111,7 @@ export function FoodEditor({
           save()
         }}
       >
-        <TextField label="Name" value={name} onChange={setName} autoFocus={!food && !initialName && !startScanning} placeholder="e.g. Greek yoghurt" />
+        <TextField label="Name" value={name} onChange={setName} placeholder="e.g. Greek yoghurt" />
         {scanning ? (
           <div className="scan">
             <label className="field">
@@ -120,13 +120,12 @@ export function FoodEditor({
                 className="scan-text"
                 rows={5}
                 value={labelText}
-                autoFocus={startScanning}
                 onChange={(e) => setLabelText(e.target.value)}
-                placeholder="Tap here, then tap Scan Text and point the camera at the nutrition table."
+                placeholder="Tap here, then Scan Text"
               />
             </label>
             <p className="hint">
-              On iPhone: tap the box, choose <strong>Scan Text</strong> (the camera in a frame), fit the whole table in view, then tap <strong>Insert</strong>. You can also paste label text.
+              On iPhone: tap the empty box. In the little menu that pops up, tap <strong>Scan Text</strong> (the text-in-a-frame icon); if no menu shows, tap the box once more. Fit the whole table in view, then tap <strong>Insert</strong>. You can also paste label text.
             </p>
             <div className="row-actions">
               <button type="button" className="btn" onClick={() => setScanning(false)}>
@@ -156,7 +155,7 @@ export function FoodEditor({
         )}
         <p className="form-section">Per 100 g</p>
         <div className="grid-2">
-          <NumberField label="Energy" unit="kcal" value={kcal} onChange={setKcal} autoFocus={!food && !!initialName && !startScanning} />
+          <NumberField label="Energy" unit="kcal" value={kcal} onChange={setKcal} />
           <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} />
           <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} />
           <NumberField label="Fat" unit="g" value={fat} onChange={setFat} />

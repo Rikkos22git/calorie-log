@@ -49,7 +49,7 @@ export function LogSheet({ day, meal: initialMeal, onClose }: { day: Day; meal: 
     <Sheet title={`Add to ${MEALS.find((m) => m.id === meal)!.label.toLowerCase()}`} onClose={onClose}>
       <label className="search">
         <Icon name="search" size={18} />
-        <input type="search" placeholder="Search your foods" aria-label="Search your foods" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus={data.foods.length > 0} />
+        <input type="search" placeholder="Search your foods" aria-label="Search your foods" value={query} onChange={(e) => setQuery(e.target.value)} />
       </label>
       <div className="row-actions">
         <button type="button" className="btn" onClick={() => setStep({ kind: 'new-food', name: query.trim() })}>
@@ -202,7 +202,7 @@ export function AmountSheet({
             </button>
           </div>
         )}
-        <NumberField label={byServing ? `How many (${food.servingName})` : 'Amount'} unit={byServing ? '×' : 'g'} value={amount} onChange={setAmount} autoFocus />
+        <NumberField label={byServing ? `How many (${food.servingName})` : 'Amount'} unit={byServing ? '×' : 'g'} value={amount} onChange={setAmount} />
         {valid ? <Preview entry={draft} /> : <p className="preview">Enter an amount above zero.</p>}
         <button type="submit" hidden />
       </form>
@@ -285,7 +285,7 @@ export function QuickAddSheet({
         <MealPicker meal={meal} setMeal={setMeal} />
         <TextField label="Name (optional)" value={name} onChange={setName} placeholder="e.g. Office cake" />
         <div className="grid-2">
-          <NumberField label="Energy" unit="kcal" value={kcal} onChange={setKcal} autoFocus={!entry} />
+          <NumberField label="Energy" unit="kcal" value={kcal} onChange={setKcal} />
           <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} />
           <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} />
           <NumberField label="Fat" unit="g" value={fat} onChange={setFat} />

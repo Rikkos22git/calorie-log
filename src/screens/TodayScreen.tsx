@@ -308,7 +308,7 @@ function WaterSheet({ day, onClose }: { day: Day; onClose: () => void }) {
           }
         }}
       >
-        <NumberField label="Add an amount" unit="ml" value={ml} onChange={setMl} autoFocus />
+        <NumberField label="Add an amount" unit="ml" value={ml} onChange={setMl} />
         <button type="submit" className="btn btn-primary" disabled={n == null || n <= 0}>
           Add
         </button>
@@ -382,7 +382,7 @@ function ExerciseSheet({ day, item, onClose }: { day: Day; item?: Exercise; onCl
           save()
         }}
       >
-        <NumberField label="Calories burned" unit="kcal" value={kcal} onChange={setKcal} autoFocus />
+        <NumberField label="Calories burned" unit="kcal" value={kcal} onChange={setKcal} />
         <TextField label="Name (optional)" value={name} onChange={setName} placeholder="e.g. Run" />
         <p className="hint">Burned calories raise this day’s budget.</p>
         <button type="submit" hidden />
@@ -440,7 +440,7 @@ function WeightSheet({ day, onClose }: { day: Day; onClose: () => void }) {
           save()
         }}
       >
-        <NumberField label={`Weight on ${formatShort(day)}`} unit="kg" value={kg} onChange={setKg} autoFocus />
+        <NumberField label={`Weight on ${formatShort(day)}`} unit="kg" value={kg} onChange={setKg} />
         <button type="submit" hidden />
       </form>
     </Sheet>
