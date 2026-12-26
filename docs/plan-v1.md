@@ -124,3 +124,18 @@ Updated 2026-12-26. Work is on local branch `v1` (not pushed). The owner approve
 - Removing a water entry isn't confirmed (it's one glass and easy to add back). Everything else that deletes is confirmed.
 - The server ignores an equal `updatedAt` (`<`, not `<=`), so a re-sent push changes nothing.
 - Gym Log agent's notes (`docs/gym-log-agent-notes.md`, 2026-12-26): the owner decides what happens to "Rikkos22git's Project". The agent never pauses, deletes or upgrades projects itself. Applied its two suggestions: edits are stamped later than the version they replace (a slow clock no longer loses edits), and CLAUDE.md now has the rule that every NOT NULL column needs a default.
+
+### Supabase set up (2026-12-26)
+- The owner had the agent delete "Rikkos22git's Project". It was "hibernating" and couldn't be paused, and the owner said it wasn't important. That freed the free slot.
+- Project `calorie-log`: ref `sriwucuwvctvatduelne`, Frankfurt, Free plan, Rikkos22git's Org.
+  - The DB password is in the gitignored `.env`. The URL and publishable key are in the gitignored `.env.local`.
+  - Migration applied (dry run, push, then "up to date").
+- Auth: email confirmation off. The site URL is `https://rikkos22git.github.io/calorie-log/`. Redirects are allowed for that URL, `localhost:5173` / `4173`, and the Mac's `.local` address / `4173`.
+- Verified on the server:
+  - `check-rls`: 33 of 33 pass
+  - `check-logic --sync`: 63 of 63 pass
+  - a real sign-up through the app at 375px: added an entry, Settings showed "Everything is synced", no console errors
+- Throwaway accounts to delete in the dashboard (Authentication → Users): `rls-check-*`, `logic-check-*` and `ui-check-*@example.com`.
+- Still open:
+  - the owner tries the app on the iPhone (the Mac's `.local` address)
+  - step 8: Actions variables and Pages, which need the owner to say "ship"
