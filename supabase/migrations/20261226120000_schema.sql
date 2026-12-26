@@ -109,6 +109,8 @@ end $$;
 
 -- Sync --------------------------------------------------------------------------
 -- Both functions run as the caller (security invoker), so RLS applies inside them too.
+-- A change older than the stored row is ignored, and the stored row's synced_at is bumped so the
+-- sender pulls the newer version next time (otherwise it would believe its change was accepted).
 -- When a column is added later: a push without that key must keep the stored value
 -- (case when r ? 'key' ...), so older app versions can't erase it.
 
@@ -119,6 +121,7 @@ declare
   uid uuid := auth.uid();
   r jsonb;
   s jsonb := payload->'settings';
+  n int;
 begin
   if uid is null then
     raise exception 'Not signed in';
@@ -133,6 +136,10 @@ begin
           water_ml = excluded.water_ml, water_step_ml = excluded.water_step_ml,
           updated_at = excluded.updated_at, synced_at = now()
       where t.updated_at < excluded.updated_at;
+    get diagnostics n = row_count;
+    if n = 0 then
+      update public.settings set synced_at = now() where user_id = uid;
+    end if;
   end if;
 
   for r in select value from jsonb_array_elements(coalesce(payload->'foods', '[]')) loop
@@ -144,6 +151,10 @@ begin
           serving_name = excluded.serving_name, serving_grams = excluded.serving_grams,
           updated_at = excluded.updated_at, deleted = false, synced_at = now()
       where t.updated_at < excluded.updated_at;
+    get diagnostics n = row_count;
+    if n = 0 then
+      update public.foods set synced_at = now() where user_id = uid and id = r->>'id';
+    end if;
   end loop;
 
   for r in select value from jsonb_array_elements(coalesce(payload->'entries', '[]')) loop
@@ -156,6 +167,10 @@ begin
           servings = excluded.servings, serving_name = excluded.serving_name, kcal = excluded.kcal, protein = excluded.protein,
           carbs = excluded.carbs, fat = excluded.fat, updated_at = excluded.updated_at, deleted = false, synced_at = now()
       where t.updated_at < excluded.updated_at;
+    get diagnostics n = row_count;
+    if n = 0 then
+      update public.entries set synced_at = now() where user_id = uid and id = r->>'id';
+    end if;
   end loop;
 
   for r in select value from jsonb_array_elements(coalesce(payload->'water', '[]')) loop
@@ -164,6 +179,10 @@ begin
     on conflict (user_id, id) do update
       set day = excluded.day, ml = excluded.ml, updated_at = excluded.updated_at, deleted = false, synced_at = now()
       where t.updated_at < excluded.updated_at;
+    get diagnostics n = row_count;
+    if n = 0 then
+      update public.water set synced_at = now() where user_id = uid and id = r->>'id';
+    end if;
   end loop;
 
   for r in select value from jsonb_array_elements(coalesce(payload->'exercise', '[]')) loop
@@ -172,6 +191,10 @@ begin
     on conflict (user_id, id) do update
       set day = excluded.day, name = excluded.name, kcal = excluded.kcal, updated_at = excluded.updated_at, deleted = false, synced_at = now()
       where t.updated_at < excluded.updated_at;
+    get diagnostics n = row_count;
+    if n = 0 then
+      update public.exercise set synced_at = now() where user_id = uid and id = r->>'id';
+    end if;
   end loop;
 
   for r in select value from jsonb_array_elements(coalesce(payload->'weights', '[]')) loop
@@ -180,6 +203,10 @@ begin
     on conflict (user_id, id) do update
       set day = excluded.day, kg = excluded.kg, updated_at = excluded.updated_at, deleted = false, synced_at = now()
       where t.updated_at < excluded.updated_at;
+    get diagnostics n = row_count;
+    if n = 0 then
+      update public.weights set synced_at = now() where user_id = uid and id = r->>'id';
+    end if;
   end loop;
 
   -- Deletes leave a marker row. The table name comes from a fixed list, never from the payload as-is.
@@ -192,6 +219,10 @@ begin
        on conflict (user_id, id) do update set deleted = true, updated_at = excluded.updated_at, synced_at = now()
        where t.updated_at < excluded.updated_at', r->>'kind')
     using uid, r->>'id', (r->>'updatedAt')::bigint;
+    get diagnostics n = row_count;
+    if n = 0 then
+      execute format('update public.%I set synced_at = now() where user_id = $1 and id = $2', r->>'kind') using uid, r->>'id';
+    end if;
   end loop;
 end $$;
 

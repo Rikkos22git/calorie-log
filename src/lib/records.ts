@@ -14,7 +14,13 @@ const numOrNull = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ?
 const strOrNull = (x: unknown) => (typeof x === 'string' && x !== '' ? x : null)
 const MEAL_IDS: Meal[] = ['breakfast', 'lunch', 'dinner', 'snacks']
 
-export const isDay = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x)
+/** A real calendar day as YYYY-MM-DD (2026-13-45 is refused: the server would reject it and stall sync). */
+export function isDay(x: unknown): x is string {
+  if (typeof x !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(x)) return false
+  const [y, m, d] = x.split('-').map(Number)
+  const t = new Date(Date.UTC(y, m - 1, d)) // rolls 30 Feb over to March, so the parts no longer match
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d
+}
 
 export const NORM: { [K in Kind]: (x: Loose) => StoreData[K][number] } = {
   foods: (x): Food => ({

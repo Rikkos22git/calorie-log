@@ -82,6 +82,9 @@ r = await A.c.rpc('push_changes', { payload: { entries: [entry(999, t - 1000)], 
 r = await A.c.rpc('pull_changes', { since: epoch })
 check(r.data?.entries?.[0]?.grams === 80, 'An older edit does not overwrite a newer entry')
 check(r.data?.settings?.kcal === 1800, 'Older targets do not overwrite newer ones')
+r = await A.c.rpc('push_changes', { payload: { foods: [{ ...payload.foods[0], name: 'Stale', updatedAt: t - 1000 }] } })
+r = await A.c.rpc('pull_changes', { since: new Date(Date.now() - 1000).toISOString() })
+check(r.data?.foods?.[0]?.name === 'Oats' && r.data?.entries?.[0]?.grams === 80, 'A rejected older push makes the sender pull the newer row next time')
 
 r = await A.c.rpc('push_changes', { payload: { deletes: [{ kind: 'entries', id: 'ent-1', updatedAt: t + 1000 }, { kind: 'weights', id: '2026-12-21', updatedAt: t + 1000 }] } })
 check(!r.error, 'A deletes the entry and the weigh-in', r.error?.message)

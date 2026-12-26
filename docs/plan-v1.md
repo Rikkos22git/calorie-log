@@ -101,7 +101,7 @@ Updated 2026-12-26. Work is on local branch `v1` (not pushed). The owner approve
 
 ### Verified
 - `npm run build` passes (with placeholder Supabase values).
-- `check-logic`: 51 of 51 pass. These cover nutrition math, trends, actions, parse and import, and sync through an in-memory copy of the server functions: conflicts, deletes, offline water on two devices, same-day weigh-ins, fresh devices, and an app update sending nothing.
+- `check-logic`: 56 of 56 pass. These cover nutrition math, trends, actions, parse and import, and sync through an in-memory copy of the server functions: conflicts, deletes, offline water on two devices, same-day weigh-ins, fresh devices, and an app update sending nothing.
 - Browser (vite preview, fake account, Supabase blocked):
   - Today at 375px in light mode
   - adding 1.5 bowls of oats gives 222 kcal and lowers the budget by the same amount, and the entry is saved with `updatedAt`
@@ -116,7 +116,7 @@ Updated 2026-12-26. Work is on local branch `v1` (not pushed). The owner approve
 - `check-rls.mjs` and `check-logic --sync` (they need the project). The migration has never run against Postgres.
 - Real sign-in, sign-up and password reset; the iPhone Home Screen app.
 - Steps 5 (auth settings) and 8 (Actions variables, Pages) are not done.
-- ponytail-review of the whole change.
+- ponytail-review done (2026-12-26). It found 2 issues, both fixed and covered by checks: a rejected older push left devices out of step (the server now bumps `synced_at`), and an impossible date (2026-13-45) could stall sync (`isDay` now accepts only real dates). The SQL fix still needs `check-rls` on the real server.
 
 ### Decisions taken during the build
 - Weekly averages and the calorie average count only days with at least one entry, so unlogged days don't read as zero-calorie days.

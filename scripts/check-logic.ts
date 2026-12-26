@@ -8,6 +8,7 @@ import { calorieSeries, daySummary, entryNutrients, weeklyAverages, weightTrend 
 import { addDays, weekStart } from '../src/lib/dates'
 import { emptyData, exportData, parseData } from '../src/lib/storage'
 import { confirmPush, emptySynced, mergePull, pendingChanges, pullSince, stamp, type Payload, type Pulled, type Synced } from '../src/lib/sync'
+import { isDay } from '../src/lib/records'
 import { KINDS, type Food, type Kind, type StoreData } from '../src/lib/types'
 
 let failures = 0
@@ -120,10 +121,12 @@ class FakeServer {
       for (const r of p[kind]) {
         const old = this.tables[kind].get(r.id)
         if (!old || old.updatedAt < t(r)) this.tables[kind].set(r.id, { ...r, updatedAt: t(r), deleted: false, seq: ++this.seq })
+        else old.seq = ++this.seq // rejected: bump synced_at so the sender pulls the winner
       }
     for (const del of p.deletes) {
       const old = this.tables[del.kind].get(del.id)
       if (!old || old.updatedAt < del.updatedAt) this.tables[del.kind].set(del.id, { ...(old ?? { id: del.id }), updatedAt: del.updatedAt, deleted: true, seq: ++this.seq } as Row)
+      else old.seq = ++this.seq
     }
   }
   pull(since: string): Pulled {
@@ -198,6 +201,20 @@ class Device {
   B.sync(702)
   check(B.data.weights[0]?.kg === 79.9, 'A weigh-in deleted then re-entered the same day comes back')
 
+  // An old backup imported after a delete: the server rejects the older copy, and the device follows the server.
+  A.edit((x) => saveEntry(x, { ...e2, id: 'zombie' }), 710)
+  A.sync(711)
+  B.sync(712)
+  B.edit((x) => deleteEntry(x, 'zombie'), 720)
+  B.sync(721)
+  A.sync(722)
+  A.edit((x) => mergeImport(x, { ...emptyData(), entries: [{ ...e2, id: 'zombie', updatedAt: 715 }] }).data, 730)
+  check(A.data.entries.some((e) => e.id === 'zombie'), 'Import brings the old entry back on this device first')
+  A.sync(731)
+  A.sync(732)
+  check(!A.data.entries.some((e) => e.id === 'zombie') && !B.data.entries.some((e) => e.id === 'zombie'), 'A rejected older copy is replaced by the server’s newer delete: devices agree')
+  check(pendingChanges(A.data, A.synced) === null, 'Nothing left to send after following the server')
+
   // A device that lost its working copy restarts sync: everything comes back, nothing is deleted.
   const serverRows = server.tables.foods.size + server.tables.water.size
   const C = new Device(server)
@@ -215,6 +232,8 @@ class Device {
   check(pendingChanges(reparsed, A.synced) === null, 'Re-reading saved data (an app update) sends nothing and deletes nothing')
 }
 
+check(isDay('2026-12-31') && isDay('2028-02-29') && !isDay('2026-13-45') && !isDay('2026-02-29') && !isDay('26-1-1'), 'Only real calendar days count as days')
+check(parseData(JSON.stringify({ version: 1, entries: [{ id: 'bad', day: '2026-02-30' }] })).entries.length === 0, 'An entry on 30 February is dropped on load')
 check(pullSince('2026-12-21T10:00:00.000Z') === '2026-12-21T09:58:00.000Z', 'Pull overlaps the last one by 2 minutes')
 
 // ---- Optional: two devices through the real Supabase functions -----------------------------

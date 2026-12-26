@@ -5,6 +5,7 @@ import { addDays, formatLong, formatShort, todayISO } from '../lib/dates'
 import { daySummary, entryNutrients, fmtGrams, fmtKcal } from '../lib/nutrition'
 import { useStore } from '../lib/store'
 import { navigate } from '../lib/nav'
+import { isDay } from '../lib/records'
 import { AmountSheet, LogSheet, QuickAddSheet } from '../components/LogSheet'
 import { Confirm, Icon, Meter, NumberField, Sheet, TextField, numText, parseNum } from '../components/ui'
 
@@ -23,7 +24,7 @@ const dayLabel = (day: Day, today: Day) =>
 export function TodayScreen({ day: routeDay }: { day?: string }) {
   const { data, update } = useStore()
   const today = todayISO()
-  const day = routeDay && /^\d{4}-\d{2}-\d{2}$/.test(routeDay) ? routeDay : today
+  const day = isDay(routeDay) ? routeDay : today
   const [open, setOpen] = useState<Open>(null)
   const close = () => setOpen(null)
   const s = daySummary(data, day)
