@@ -1,24 +1,26 @@
 import { useState } from 'react'
 import type { Food } from '../lib/types'
 import { newId } from '../lib/actions'
-import { parseLabel } from '../lib/label'
+import { parseLabel, type LabelResult } from '../lib/label'
 import { NumberField, Sheet, TextField, numText, parseNum } from './ui'
 
 const LABELS = { kcal: 'energy', protein: 'protein', carbs: 'carbs', fat: 'fat' } as const
+type Key = keyof typeof LABELS
+const KEYS = Object.keys(LABELS) as Key[]
 
-/** Create or edit a saved food: nutrition per 100 g, plus an optional named serving. Can fill itself from a scanned label. */
+/** Scanning code (barcode reader, label reader) loads only when someone scans. */
+const loadScan = () => import('../lib/scan')
+
+/** Create or edit a saved food: nutrition per 100 g, plus an optional named serving. Can fill itself by barcode or from a label photo. */
 export function FoodEditor({
   food,
   initialName = '',
-  startScanning = false,
   onSave,
   onClose,
   onDelete,
 }: {
   food?: Food
   initialName?: string
-  /** Open with the label scanner showing. */
-  startScanning?: boolean
   onSave: (f: Food) => void
   onClose: () => void
   onDelete?: () => void
@@ -31,38 +33,90 @@ export function FoodEditor({
   const [servingName, setServingName] = useState(food?.servingName ?? '')
   const [servingGrams, setServingGrams] = useState(numText(food?.servingGrams))
   const [error, setError] = useState<string | null>(null)
-  const [scanning, setScanning] = useState(startScanning)
-  const [labelText, setLabelText] = useState('')
-  const [scanNote, setScanNote] = useState<string | null>(null)
+  /** What the scanner is doing right now, shown in place of the scan buttons. */
+  const [busy, setBusy] = useState<string | null>(null)
+  const [scanNote, setScanNote] = useState<{ text: string; offerPhoto?: boolean } | null>(null)
 
-  /** Fills the fields from scanned label text. The person checks them before saving. */
-  const fillFromLabel = () => {
-    const r = parseLabel(labelText)
-    const found = (Object.keys(LABELS) as (keyof typeof LABELS)[]).filter((k) => r.per100[k] != null)
-    if (!found.length) return setScanNote('No nutrition numbers found in that text. Scan again with the table filling the camera, or type the numbers in.')
+  /** Fills the fields from a scan. Returns the nutrients it couldn't find. The person checks them before saving. */
+  const fill = (r: LabelResult): Key[] => {
     const setters = { kcal: setKcal, protein: setProtein, carbs: setCarbs, fat: setFat }
-    for (const k of found) setters[k](numText(r.per100[k]))
+    for (const k of KEYS) if (r.per100[k] != null) setters[k](numText(r.per100[k]))
     if (r.servingGrams != null && !servingGrams.trim()) {
       setServingGrams(numText(r.servingGrams))
       if (!servingName.trim()) setServingName('portion')
     }
-    const missing = (Object.keys(LABELS) as (keyof typeof LABELS)[]).filter((k) => r.per100[k] == null).map((k) => LABELS[k])
-    setScanNote(
-      [
+    return KEYS.filter((k) => r.per100[k] == null)
+  }
+  const missingText = (missing: Key[]) =>
+    missing.length ? `Not found: ${missing.map((k) => LABELS[k]).join(', ')}. Type ${missing.length === 1 ? 'it' : 'them'} in.` : ''
+  const done = (...parts: string[]) => setScanNote({ text: [...parts, 'Check the numbers against the label before saving.'].filter(Boolean).join(' ') })
+
+  const scanBarcode = async (file: File) => {
+    setScanNote(null)
+    try {
+      setBusy('Reading the barcode…')
+      const scan = await loadScan()
+      const code = await scan.readBarcode(file)
+      if (!code) return setScanNote({ text: 'No barcode found in that photo. Take it again closer and straight on, or take a photo of the nutrition table instead.', offerPhoto: true })
+      setBusy(`Looking up ${code}…`)
+      const r = await scan.lookupBarcode(code).catch(() => null)
+      if (r === null) return setScanNote({ text: `Barcode ${code} found, but the lookup needs internet. Try again when you're online, or take a photo of the nutrition table.`, offerPhoto: true })
+      if (r === 'missing') return setScanNote({ text: `Barcode ${code} isn't in Open Food Facts yet. Take a photo of the nutrition table instead.`, offerPhoto: true })
+      if (r.name && !name.trim()) setName(r.name)
+      const missing = fill(r)
+      done(
+        `Filled in from Open Food Facts (barcode ${code}).`,
+        r.servingGrams != null ? `Its ${numText(r.servingGrams)} g portion is saved as a serving.` : '',
+        missingText(missing),
+      )
+    } catch {
+      setScanNote({ text: "The barcode reader couldn't start. Check your connection and try again, or type the numbers in." })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const scanLabel = async (file: File) => {
+    setScanNote(null)
+    try {
+      setBusy('Getting the label reader ready…')
+      const scan = await loadScan()
+      const text = await scan.readLabelText(file, (p) => setBusy(`Reading the label… ${Math.round(p * 100)}%`))
+      const r = parseLabel(text)
+      if (!KEYS.some((k) => r.per100[k] != null))
+        return setScanNote({ text: 'No nutrition numbers found in that photo. Take it again with the table filling the frame, flat and well lit, or type the numbers in.', offerPhoto: true })
+      const missing = fill(r)
+      done(
         r.converted
           ? `The label gives values per ${numText(r.servingGrams)} g portion, so they were converted to per 100 g. The portion is saved too, so you can log it as a portion or by grams.`
           : r.servingGrams != null
             ? `Filled in per 100 g, and the ${numText(r.servingGrams)} g portion is saved as a serving.`
             : 'Filled in per 100 g.',
-        missing.length ? `Not found: ${missing.join(', ')}. Type ${missing.length === 1 ? 'it' : 'them'} in.` : '',
-        'Check the numbers against the label before saving.',
-      ]
-        .filter(Boolean)
-        .join(' '),
-    )
-    setScanning(false)
-    setLabelText('')
+        missingText(missing),
+      )
+    } catch {
+      setScanNote({ text: "The label reader couldn't start. The first scan downloads it (about 8 MB), so it needs internet once. Try again, or type the numbers in." })
+    } finally {
+      setBusy(null)
+    }
   }
+
+  /** A button that opens the camera (or the photo library) and hands the photo to `onPhoto`. */
+  const cameraButton = (label: string, onPhoto: (f: File) => void, primary = false) => (
+    <label className={`btn btn-block camera-btn${primary ? ' btn-primary' : ''}`}>
+      {label}
+      <input
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) onPhoto(f)
+        }}
+      />
+    </label>
+  )
 
   const save = () => {
     const k = parseNum(kcal)
@@ -112,45 +166,20 @@ export function FoodEditor({
         }}
       >
         <TextField label="Name" value={name} onChange={setName} placeholder="e.g. Greek yoghurt" />
-        {scanning ? (
-          <div className="scan">
-            <label className="field">
-              <span className="field-label">Nutrition label</span>
-              <textarea
-                className="scan-text"
-                rows={5}
-                value={labelText}
-                onChange={(e) => setLabelText(e.target.value)}
-                placeholder="Tap here, then Scan Text"
-              />
-            </label>
-            <p className="hint">
-              On iPhone: tap the empty box. In the little menu that pops up, tap <strong>Scan Text</strong> (the text-in-a-frame icon); if no menu shows, tap the box once more. Fit the whole table in view, then tap <strong>Insert</strong>. You can also paste label text.
-            </p>
-            <div className="row-actions">
-              <button type="button" className="btn" onClick={() => setScanning(false)}>
-                Cancel
-              </button>
-              <button type="button" className="btn btn-primary" disabled={!labelText.trim()} onClick={fillFromLabel}>
-                Fill in numbers
-              </button>
-            </div>
-          </div>
+        {busy ? (
+          <p className="scan-busy" role="status">
+            <span className="spinner" aria-hidden="true" />
+            {busy}
+          </p>
         ) : (
-          <button
-            type="button"
-            className="btn btn-block"
-            onClick={() => {
-              setScanNote(null)
-              setScanning(true)
-            }}
-          >
-            Scan nutrition label
-          </button>
+          <div className="scan-actions">
+            {cameraButton('Scan barcode', scanBarcode)}
+            {cameraButton('Photo of label', scanLabel, !!scanNote?.offerPhoto)}
+          </div>
         )}
-        {scanNote && (
+        {scanNote && !busy && (
           <p className="banner" role="status">
-            {scanNote}
+            {scanNote.text}
           </p>
         )}
         <p className="form-section">Per 100 g</p>

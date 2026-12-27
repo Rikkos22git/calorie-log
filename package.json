@@ -4,15 +4,19 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/copy-ocr.mjs",
     "dev": "vite --host",
+    "prebuild": "node scripts/copy-ocr.mjs",
     "build": "tsc -b && vite build && node scripts/build-sw.mjs",
     "preview": "vite preview --host"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
+    "barcode-detector": "3.2.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "recharts": "^3.11.1"
+    "recharts": "^3.11.1",
+    "tesseract.js": "7.0.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

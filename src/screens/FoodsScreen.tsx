@@ -20,7 +20,7 @@ export function FoodsScreen() {
         <h1>Foods</h1>
         <div className="head-actions">
           <button type="button" className="btn" onClick={() => setEditing('scan')}>
-            Scan label
+            Scan
           </button>
           <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
             <Icon name="plus" size={18} /> New food
@@ -57,7 +57,6 @@ export function FoodsScreen() {
       {editing && (
         <FoodEditor
           food={editing === 'new' || editing === 'scan' ? undefined : editing}
-          startScanning={editing === 'scan'}
           onClose={() => setEditing(null)}
           onSave={(f) => {
             update((d) => saveFood(d, f))

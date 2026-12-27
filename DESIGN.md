@@ -37,6 +37,6 @@ System font (SF on Apple devices), tabular numerals everywhere. Sizes: ring nume
 
 ## Patterns
 - Today: day switcher, then the budget card (ring with kcal left, eaten and budget beside it, macro meters), then a card per meal (rows: name, amount, kcal; "+ Add food"; ⋯ to copy the meal from another day), then the water and weight tiles, a one-tap water button, and exercise.
-- Adding food: search sorted by recent use, then an amount sheet (meal, serving or grams, live kcal and macro preview). Quick add, New food and Scan label are always one tap away.
-- Label scanning: a box for iPhone Live Text, then "Fill in numbers". A note says what was found, what was converted from a portion, and what's missing.
+- Adding food: search sorted by recent use, then an amount sheet (meal, serving or grams, live kcal and macro preview). Quick add, New food and Scan are always one tap away.
+- Scanning: two camera buttons at the top of the food editor, **Scan barcode** and **Photo of label** (surface fill, accent text, hairline edge). While it works, a status row with a spinner and a percentage replaces them. Afterwards a note says what was found, what was converted from a portion, and what's missing. When a barcode isn't found, Photo of label becomes the primary button.
 - Charts: weigh-ins as muted dots with a 7-day average line in the accent colour, and daily kcal bars with a dashed budget line. A sentence above each chart says what it shows.

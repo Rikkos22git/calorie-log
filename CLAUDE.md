@@ -4,7 +4,7 @@ Calorie, macro, water and weight log for the owner and a few friends: Vite + Rea
 
 ## Commands
 - `npm run dev`: dev server on the LAN (`--host`). On the iPhone, open the Mac's `.local` name, not the IP, because localStorage is tied to the address.
-- `npm run build`: typecheck (`tsc -b`), production build, then `scripts/build-sw.mjs` (writes `dist/sw.js`). Must pass with no errors.
+- `npm run build`: `scripts/copy-ocr.mjs` (the prebuild step), typecheck (`tsc -b`), production build, then `scripts/build-sw.mjs` (writes `dist/sw.js`). Must pass with no errors.
 - `npm run preview`: serve the production build on the LAN.
 - Builds need `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (locally in a gitignored `.env.local`).
 - `scripts/check-logic.ts`: nutrition math, actions, parsing, and sync against an in-memory server. Its header has the command. `--sync` adds a two-device run against the real server.
@@ -38,7 +38,12 @@ Calorie, macro, water and weight log for the owner and a few friends: Vite + Rea
 - **Keys:** only the project URL and publishable key go into client code. The secret / `service_role` key and the database password never go into the repo, client code, logs or commits.
 - **Imports** merge and never delete. Destructive actions are confirmed.
 - **Scope:** no new dependencies without asking, and no features beyond PRODUCT.md.
-- **Offline:** `dist/sw.js` precaches every file in `dist/` (template `scripts/sw.js`, cache-first, `ignoreVary`). A new version takes over on the next launch. Keep `base: './'`, relative URLs and hash routing, because the app is served from a sub-path.
+- **Scanning** (`src/lib/scan.ts`, `off.ts`, `label.ts`):
+  - It loads only when someone scans. Both add-ons (`tesseract.js`, `barcode-detector`) are pinned exact.
+  - The label reader's files are served by the app, never from a CDN. `scripts/copy-ocr.mjs` copies the engine from node_modules into the gitignored `public/ocr/core/`. The English and Greek data in `public/ocr/lang/` (tessdata `4.0.0_best_int`) is committed.
+  - A photo is read twice and merged row by row: English + Greek for the row names, English alone at higher resolution for the numbers (Greek data garbles digits).
+  - The only outside call is the barcode to Open Food Facts. Nothing else about the person is sent.
+- **Offline:** `dist/sw.js` precaches every file in `dist/` except `ocr/`, which is cached on first use in `calorie-log-ocr-<hash>` (template `scripts/sw.js`, cache-first, `ignoreVary`). A new version takes over on the next launch. Keep `base: './'`, relative URLs and hash routing, because the app is served from a sub-path.
 - **Deploy:** pushing to `main` builds and publishes to GitHub Pages (`.github/workflows/deploy.yml`). **Don't push without the owner saying "ship".**
 - **Motion:** sheet animations respect `prefers-reduced-motion`.
 

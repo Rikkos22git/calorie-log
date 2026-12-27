@@ -10,6 +10,7 @@ import { emptyData, exportData, parseData } from '../src/lib/storage'
 import { confirmPush, emptySynced, mergePull, pendingChanges, pullSince, stamp, type Payload, type Pulled, type Synced } from '../src/lib/sync'
 import { isDay } from '../src/lib/records'
 import { parseLabel } from '../src/lib/label'
+import { isBarcode, parseProduct } from '../src/lib/off'
 import { KINDS, type Food, type Kind, type StoreData } from '../src/lib/types'
 
 let failures = 0
@@ -109,7 +110,7 @@ check(merged.data.entries.length === 4, 'Import never deletes (the backup lacked
 const again = mergeImport(merged.data, newerBackup)
 check(again.added === 0 && again.updated === 0, 'Importing the same file twice adds nothing')
 
-// ---- Label scanning (text as iPhone Live Text gives it) ------------------------------------------
+// ---- Label scanning (text as the label reader gives it) ------------------------------------------
 const L = (t: string) => parseLabel(t)
 const same100 = (r: ReturnType<typeof parseLabel>, kcal: number, fat: number, carbs: number, protein: number) =>
   r.per100.kcal === kcal && r.per100.fat === fat && r.per100.carbs === carbs && r.per100.protein === protein
@@ -128,6 +129,21 @@ check(lr.per100.kcal === 370.5 && lr.servingGrams === null, 'Label: kJ only conv
 lr = L(`Nutrition Facts\nServing size 2/3 cup (55g)\nCalories 230\nTotal Fat 8g 10%\nSaturated Fat 1g 5%\nTrans Fat 0g\nTotal Carbohydrate 37g 13%\nProtein 3g`)
 check(same100(lr, 418.2, 14.5, 67.3, 5.5) && lr.servingGrams === 55, 'Label: US layout, % values ignored, 55 g serving converted (230 × 100/55 = 418.2)', lr)
 check(Object.keys(L('hello world').per100).length === 0, 'Label: text without nutrition finds nothing')
+lr = L(`Nutrition information Per 100g  Per portion (40g)\nEnergy   1621kJ   648kJ\n         385kcal  154kcal\nFat      6.4g     2.6g\nCarbohydrate   67g   27g\nProtein   11 g   4.4 g`)
+check(same100(lr, 385, 6.4, 67, 11) && lr.servingGrams === 40, 'Label: reader output with wide gaps and kcal on its own line', lr)
+
+lr = L("Alatpogikn dnAwon / Nutrition declaration Διατροφική δήλωση / Nutrition declaration\nAva 100g/ Ava pepida Ανά Ανά μερίδα\nPer 100g             (309) Per\n1803 kJ         541 kJ kJ kJ\nEvépyela / Energy Ενέργεια / Energy\n430 kcal         129 kcal kcal kcal\nAnapa / Fat                                       16g             4.8¢g Λιπαρά / Fat\nEK TWV omolwv Kopeopéva / εκ των οποίων κορεσµένα /\nof which saturates                             32g              1.09 of which saturates\nYdatavOpakeg / Carbohydrate                 58g               179 Υδατάνθρακες / Carbohydrate\n£K TWV omolwv agdkyapa / of εκ των οποίων σάκχαρα / οἵ\nwhich sugars                                  21g             6.39 which sugars\nMNpwTelveg / Protein                               12g              364g Πρωτεΐνες / Protein\nANGTL/ Salt                                  049          0.12g Αλάτι / Salt")
+check(same100(lr, 430, 16, 58, 12) && lr.servingGrams === 30 && !lr.converted, 'Label: real reader output of a Greek/English table (two readings merged, "(309)" for "(30g)", ¢ for g)', lr)
+lr = L(`Per 100g\nFat 16g\nCarbohydrate 179\nProtein 12g`)
+check(lr.per100.carbs === 17, 'Label: "179" on a per-100 g row is read as 17 g (over 100 g is impossible)', lr)
+
+// ---- Barcode lookup (Open Food Facts responses) --------------------------------------------------
+check(isBarcode('5201234567890') && isBarcode('12345670') && !isBarcode('1234') && !isBarcode('52012a4567890'), 'Barcode: 8–14 digits only')
+let pr = parseProduct({ status: 1, product: { product_name: 'Strained yoghurt 2%', brands: 'Fage, Fage International', serving_quantity: 170, serving_quantity_unit: 'g', nutriments: { 'energy-kcal_100g': 73.4, proteins_100g: 10.32, carbohydrates_100g: '3,1', fat_100g: 2 } } })
+check(!!pr && same100(pr, 73, 2, 3.1, 10.3) && pr.servingGrams === 170 && pr.name === 'Fage Strained yoghurt 2%' && !pr.converted, 'Barcode: numbers rounded, brand added, 170 g portion kept', pr)
+pr = parseProduct({ status: 1, product: { product_name: 'Barilla Spaghetti n.5', brands: 'Barilla', serving_quantity: 1, serving_quantity_unit: 'piece', nutriments: { 'energy-kj_100g': 1521, proteins_100g: 12, carbohydrates_100g: 71, fat_100g: 2 } } })
+check(!!pr && pr.per100.kcal === 364 && pr.servingGrams === null && pr.name === 'Barilla Spaghetti n.5', 'Barcode: kJ only → 1521 / 4.184 = 364 kcal; a non-gram serving is ignored; brand not doubled', pr)
+check(parseProduct({ status: 0, status_verbose: 'product not found' }) === null && parseProduct({ status: 1, product: { product_name: 'Water', nutriments: {} } }) === null && parseProduct(null) === null, 'Barcode: unknown product or no numbers gives nothing')
 
 // ---- Sync, against an in-memory copy of push_changes / pull_changes ---------------------------
 type Row = Record<string, unknown> & { id: string; updatedAt: number; deleted: boolean; seq: number }

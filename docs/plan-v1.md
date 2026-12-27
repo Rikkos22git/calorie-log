@@ -168,3 +168,17 @@ Updated 2026-12-26. Work is on local branch `v1` (not pushed). The owner approve
 - Live at https://rikkos22git.github.io/calorie-log/. The live asset hash matches the local build. A test account made on the live site reached "Everything is synced". After one reload the live site loads offline.
 - Before pushing, the Mac's hostname (which contains a personal name) was rewritten out of the unpushed history. The old history is on the local branch `backup/v1-before-scrub`.
 - Still to do: delete the throwaway `*-check-*@example.com` accounts in the Supabase dashboard. Actions warns that its Node 20 actions are deprecated, which isn't blocking yet. Scan Text is unverified on the iPhone.
+
+### Scanning, take two (2026-12-27)
+- **Owner feedback:** iPhone Scan Text expects running text and fails on spaced-out nutrition tables. Of the options offered, the owner chose **both** a barcode lookup and an on-phone photo reader, and approved two add-ons: `tesseract.js` 7.0.0 and `barcode-detector` 3.2.6, both pinned. `npm audit`: 0 vulnerabilities.
+- **What was found while building it:**
+  - English + Greek data garbles digits ("58 g" read as "880").
+  - English alone drops decimal points at low resolution and reads the unit g as 9, 0 or ¢.
+  - The fix: two readings merged by row, plus cleanups in `label.ts` (¢→g, "(309)"→"(30g)", per-100 g grams over 100 lose a trailing 9 or 0) and kcal taken from the line under Energy.
+- **Verified in the built app** (Chrome, mobile emulation):
+  - Barcode photo 3017620422003 filled "Ferrero Nutella" with 539 / 6.3 / 57.5 / 30.9, live from Open Food Facts.
+  - A bilingual table photo filled 430 kcal, P 12, C 58, F 16, plus a 30 g portion. It took 1.2 s with the reader already cached.
+  - With "not found" faked, the note and the photo fallback both appear.
+  - 73 logic checks pass.
+- **Not verified:** a real iPhone camera photo (glare, curve, angle) and speed on the phone.
+- **Logo:** the owner's arch-and-chalice logo replaces the blue ring. Its corners are filled black so iOS's mask shows no white.

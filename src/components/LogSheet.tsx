@@ -6,7 +6,7 @@ import { useStore } from '../lib/store'
 import { FoodEditor } from './FoodEditor'
 import { Icon, NumberField, Sheet, TextField, numText, parseNum } from './ui'
 
-type Step = { kind: 'pick' } | { kind: 'amount'; food: Food } | { kind: 'quick' } | { kind: 'new-food'; name: string; scan?: boolean }
+type Step = { kind: 'pick' } | { kind: 'amount'; food: Food } | { kind: 'quick' } | { kind: 'new-food'; name: string }
 
 /** Add to a meal: pick a saved food (recent first) and an amount, or quick-add plain numbers. */
 export function LogSheet({ day, meal: initialMeal, onClose }: { day: Day; meal: Meal; onClose: () => void }) {
@@ -34,7 +34,6 @@ export function LogSheet({ day, meal: initialMeal, onClose }: { day: Day; meal: 
     return (
       <FoodEditor
         initialName={step.name}
-        startScanning={step.scan}
         onClose={() => setStep({ kind: 'pick' })}
         onSave={(f) => {
           update((d) => saveFood(d, f))
@@ -58,8 +57,8 @@ export function LogSheet({ day, meal: initialMeal, onClose }: { day: Day; meal: 
         <button type="button" className="btn" onClick={() => setStep({ kind: 'quick' })}>
           Quick add
         </button>
-        <button type="button" className="btn" onClick={() => setStep({ kind: 'new-food', name: query.trim(), scan: true })}>
-          Scan label
+        <button type="button" className="btn" onClick={() => setStep({ kind: 'new-food', name: query.trim() })}>
+          Scan
         </button>
       </div>
       {foods.length > 0 ? (

@@ -871,8 +871,7 @@ button {
   border-bottom: 0;
 }
 .sheet .field input,
-.sheet .field-input,
-.sheet .scan-text {
+.sheet .field-input {
   background: var(--surface);
 }
 /* Scroll edge effect: content fades under the status bar instead of colliding with it. */
@@ -984,30 +983,60 @@ button {
   font-size: 0.8125rem;
 }
 
-/* Label scanning */
-.scan {
-  display: flex;
-  flex-direction: column;
+/* Scanning: barcode and label photo. Each button wraps a hidden camera input. */
+.scan-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
-  padding: 12px;
-  border-radius: 14px;
-  background: var(--accent-tint);
 }
-.scan-text {
-  width: 100%;
-  min-height: 120px;
-  padding: 10px 12px;
-  border: 1px solid var(--edge);
-  border-radius: 10px;
+.camera-btn {
+  position: relative;
+  cursor: pointer;
+}
+.camera-btn:not(.btn-primary) {
   background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  font-size: max(1rem, 16px);
-  resize: vertical;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--separator);
 }
-.scan-text:focus {
+.camera-btn input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.camera-btn:focus-within {
   outline: 3px solid var(--accent);
-  outline-offset: -1px;
+  outline-offset: 2px;
+}
+.scan-busy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--accent-tint);
+  font-variant-numeric: tabular-nums;
+}
+.spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid var(--fill);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
 }
 .head-actions {
   display: flex;

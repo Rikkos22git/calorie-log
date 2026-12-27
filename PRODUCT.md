@@ -30,7 +30,11 @@ Built around your own foods rather than a giant database: what you eat regularly
 ## Capabilities and Constraints
 
 - **Foods (your own catalog):** name, kcal, protein, carbs and fat per 100 g, plus an optional named serving ("slice = 30 g"). Search, recents, edit and delete. A deleted food's past entries are kept.
-- **Label scanning (added 2026-12-26 at the owner's request):** in the food editor, "Scan nutrition label" takes text from the iPhone's built-in Live Text ("Scan Text"), or pasted text, and fills in kcal, protein, carbs and fat. It reads English and Greek labels. A label that only gives values per portion (e.g. 30 g) is converted to per 100 g (× 100 / 30), and the portion is saved as the food's serving, so it can be logged as a portion or by grams. The person checks the numbers before saving. No new dependency and no outside service.
+- **Scanning (owner's choice, 2026-12-27; replaces iPhone Live Text, which can't read spaced-out tables):** the food editor has two camera buttons that fill in kcal, protein, carbs and fat, and the person checks the numbers before saving.
+  - **Scan barcode:** reads the barcode from a photo and looks the product up in Open Food Facts, a free public food database. Only the barcode is sent. It fills in the name, the numbers and the portion if the product is listed. If it isn't, or the phone is offline, the app offers the photo instead.
+  - **Photo of label:** reads the nutrition table on the phone itself, with tesseract.js and English and Greek data. The reader is served by the app and is about 8 MB, downloaded on the first scan and cached after that.
+  - Values given only per portion (e.g. 30 g) are converted to per 100 g (× 100 / 30), and the portion is saved as the food's serving.
+  - Saved foods don't keep their barcode, so scanning a product you already saved makes a new food.
 - **Day log:** a date that defaults to today and can be changed. Four meals: breakfast, lunch, dinner and snacks, each with a subtotal. Add a food by grams or by servings. Quick-add a plain entry (a name and kcal, with optional macros) without saving a food. Edit or delete entries.
 - **Copy a meal** from another day (for example, yesterday's breakfast) into today.
 - **Targets:** you type the daily kcal, protein, carbs, fat and water goals in Settings. No calculated suggestions.
@@ -49,7 +53,7 @@ Built around your own foods rather than a giant database: what you eat regularly
 - **Explicitly out of scope:**
   - social features, AI, notifications
   - micronutrients (fibre, sugar, sodium, vitamins)
-  - a shared food catalog, barcode scanning, and reading labels from photos (on-device or cloud text readers)
+  - a shared food catalog (the barcode lookup reads Open Food Facts but never writes to it), and cloud or AI text readers
   - recipes (a candidate for a later phase; for now, save a dish as one food)
   - calculated targets (TDEE)
   - lbs, oz and kJ
