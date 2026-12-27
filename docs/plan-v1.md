@@ -162,3 +162,9 @@ Updated 2026-12-26. Work is on local branch `v1` (not pushed). The owner approve
 - **Login too wide:** fixed. It had no side margins and a squeezed header. It now has 24px margins, a 360px column, and the title under the brand. Checked at 360px with mobile emulation.
 - **Scan Text didn't appear:** Live Text shows its popover when you tap into an empty field, and the old autofocus skipped that tap. The autofocus is removed and the instructions now say "tap the box, then Scan Text; tap again if no menu shows". Still not verified on the iPhone, and not confirmed for Home Screen web apps.
 - **Colours "too nightclubish":** the owner compared four calmer palettes on a preview page and picked **iOS Classic**. Applied to the tokens, ring, theme colour and icon, and checked at 375px in light and dark (all text ≥ 4.5:1).
+
+### Shipped (2026-12-27)
+- The owner said "ship". The Actions variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set, Pages is enabled with source "GitHub Actions", and `main` is pushed. Deploy run 52082023084 succeeded.
+- Live at https://rikkos22git.github.io/calorie-log/. The live asset hash matches the local build. A test account made on the live site reached "Everything is synced". After one reload the live site loads offline.
+- Before pushing, the Mac's hostname (which contains a personal name) was rewritten out of the unpushed history. The old history is on the local branch `backup/v1-before-scrub`.
+- Still to do: delete the throwaway `*-check-*@example.com` accounts in the Supabase dashboard. Actions warns that its Node 20 actions are deprecated, which isn't blocking yet. Scan Text is unverified on the iPhone.
