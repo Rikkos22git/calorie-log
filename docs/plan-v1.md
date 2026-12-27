@@ -181,5 +181,5 @@ Updated 2026-12-26. Work is on local branch `v1` (not pushed). The owner approve
   - With "not found" faked, the note and the photo fallback both appear.
   - 73 logic checks pass.
 - **Not verified:** a real iPhone camera photo (glare, curve, angle) and speed on the phone.
-- **Logo:** the owner's arch-and-chalice logo replaces the blue ring. Its corners are filled black so iOS's mask shows no white.
+- **Logo:** the owner's logo (a blue drop over a blue bowl, on black; it replaced the arch-and-chalice version the same day). Its corners are filled black so iOS's mask shows no white.
 - **Shipped 2026-12-27** (owner: "push everything"): deploy run 52085418802 succeeded. The live asset hash matches the build. Both scans give the right numbers on the live site, and no request goes to a CDN. Throwaway account `ui-check-live2-*` added to the cleanup list.
